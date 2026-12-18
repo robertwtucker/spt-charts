@@ -12,7 +12,7 @@
 #
 # Usage:
 #   helm install adapt /path/to/spt-charts/adapt \
-#     --set-file licenseServer.license=./LicSer.lic \
+#     --set licenseServer.license="$(base64 < ./LicSer.lic | tr -d '\n')" \
 #     --post-renderer /path/to/spt-charts/adapt/post-renderer/kustomize-post.sh
 #
 # Requirements:

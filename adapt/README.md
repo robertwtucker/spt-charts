@@ -60,8 +60,8 @@ helm plugin install ./adapt/post-renderer
 # License files are binary; base64-encode before passing to Helm.
 helm install adapt ./adapt \
   --values ./adapt/values-examples/integrated-with-inspire.yaml \
-  --set licenseServer.license=$(base64 -i ./LicSer.lic | tr -d '\n') \
-  --set ua.license=$(base64 -i ./adeptua.lic | tr -d '\n') \
+  --set licenseServer.license="$(base64 < ./LicSer.lic | tr -d '\n')" \
+  --set ua.license="$(base64 < ./adeptua.lic | tr -d '\n')" \
   --post-renderer adapt-scaler-inject
 ```
 
@@ -72,7 +72,7 @@ helm install adapt ./adapt \
 ```sh
 helm install adapt ./adapt \
   --values ./adapt/values-examples/ls-only-no-inspire.yaml \
-  --set licenseServer.license=$(base64 -i ./LicSer.lic | tr -d '\n')
+  --set licenseServer.license="$(base64 < ./LicSer.lic | tr -d '\n')"
 ```
 
 The `--post-renderer` flag is safe to include or omit in this mode —
@@ -107,12 +107,14 @@ unchanged and K8s decodes losslessly when mounting into the Pod.
 Provide via:
 
 ```sh
---set licenseServer.license=$(base64 -i ./LicSer.lic | tr -d '\n')
+--set licenseServer.license="$(base64 < ./LicSer.lic | tr -d '\n')"
 ```
 
-The `| tr -d '\n'` strips the line-wrapping that `base64` adds by
-default on macOS — gives a single-line value that Helm's `--set`
-parser handles cleanly. The chart auto-mounts the rendered Secret at
+Reading the file on stdin (`base64 < file`) works the same on macOS
+and Linux; `base64 -i` is macOS-only. The `| tr -d '\n'` strips the
+line breaks GNU `base64` (Linux, WSL) inserts every 76 characters,
+giving a single-line value that Helm's `--set` parser handles
+cleanly. The chart auto-mounts the rendered Secret at
 `licenseServer.licenseFile` (`/opt/adapt/etc/LicSer.lic` by default)
 as a `subPath` (file-level) mount.
 
@@ -138,7 +140,7 @@ renders an `Opaque` Secret named `adapt-ua-license` with the encoded
 value in `data.adeptua.lic`. Provide via:
 
 ```sh
---set ua.license=$(base64 -i ./adeptua.lic | tr -d '\n')
+--set ua.license="$(base64 < ./adeptua.lic | tr -d '\n')"
 ```
 
 The Kustomize overlay mounts this Secret on the `deploy-ua`
@@ -172,7 +174,7 @@ helm install adapt ./adapt --set image.registry=mymirror.example.com ...
 
 **Important constraint**: `image.registry` only affects the
 _Helm-templated_ LS Deployment. The UA image reference in the
-Kustomize overlay (`kustomize/scaler-inject/initcontainer-patch.yaml`)
+Kustomize overlay (`post-renderer/kustomize/scaler-inject/initcontainer-patch.yaml`)
 is **hard-coded** per the v1.0.0 design (mechanism (a) in the chart
 design notes). To change the UA image, edit the overlay file and
 re-release the chart — there is no values knob.
@@ -248,8 +250,8 @@ absence — yes, intentionally no ingress for LS) are all values-driven.
 # without needing the plugin installed
 helm template adapt ./adapt \
   --values ./adapt/values-examples/integrated-with-inspire.yaml \
-  --set licenseServer.license=$(base64 -i ./LicSer.lic | tr -d '\n') \
-  --set ua.license=$(base64 -i ./adeptua.lic | tr -d '\n') \
+  --set licenseServer.license="$(base64 < ./LicSer.lic | tr -d '\n')" \
+  --set ua.license="$(base64 < ./adeptua.lic | tr -d '\n')" \
   | ./adapt/post-renderer/kustomize-post.sh \
   > /tmp/adapt-rendered.yaml
 

@@ -19,7 +19,7 @@ licenseServer:
   # uses K8s `data:` because real Adapt licenses are binary). Exercises
   # the chart-managed Secret render path. Real installs encode at
   # invocation time:
-  #   --set licenseServer.license=$(base64 -i ./LicSer.lic | tr -d '\n')
+  #   --set licenseServer.license="$(base64 < ./LicSer.lic | tr -d '\n')"
   # This placeholder decodes to "[DEMO-LICENSE]\nplaceholder=true\n".
   license: "W0RFTU8tTElDRU5TRV0KcGxhY2Vob2xkZXI9dHJ1ZQo="
 

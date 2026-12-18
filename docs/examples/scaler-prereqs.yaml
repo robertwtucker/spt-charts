@@ -1,0 +1,49 @@
+# Two objects Scaler expects to exist before `helm install`.
+#
+#   kubectl -n "$NS" apply -f docs/examples/scaler-prereqs.yaml
+---
+# The chart's own Scaler PVC asks for ReadWriteMany. The local-path
+# provisioner that ships with K3s, Colima and Rancher Desktop only does
+# ReadWriteOnce, so the chart's claim would sit Pending forever. Pre-creating
+# this claim and pointing scaler.sharedStorage.existingClaim at it gets around
+# that. One Scaler replica on one node is fine with ReadWriteOnce.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: inspire-scaler-shared-storage
+  labels:
+    app: scaler
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+# Chart 4.0.0 takes Scaler's log4j2 config as a ConfigMap reference
+# (scaler.customLoggerConfigCM). These levels keep the logs readable.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: scaler-logger-config
+  labels:
+    app: scaler
+data:
+  custom_logger_config.xml: |
+    <?xml version="1.0" encoding="UTF-8"?>
+    <Configuration monitorInterval="5">
+      <Loggers>
+        <Root level="INFO"/>
+        <AsyncLogger name="net.gmc" level="INFO"/>
+        <AsyncLogger name="net.gmc.nuc.hazelcast" level="WARN"/>
+        <AsyncLogger name="net.gmc.vcs.VcsClientDll" level="WARN"/>
+        <AsyncLogger name="com.hazelcast" level="WARN"/>
+        <AsyncLogger name="com.zaxxer" level="WARN"/>
+        <AsyncLogger name="com.zaxxer.hikari" level="WARN"/>
+        <AsyncLogger name="org.quartz" level="WARN"/>
+        <AsyncLogger name="io.fabric8" level="WARN"/>
+        <AsyncLogger name="org.ehcache" level="INFO"/>
+        <AsyncLogger name="org.jboss" level="WARN"/>
+        <AsyncLogger name="org.springframework" level="INFO"/>
+      </Loggers>
+    </Configuration>

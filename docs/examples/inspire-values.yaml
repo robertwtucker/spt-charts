@@ -1,0 +1,179 @@
+# Values for a single-node Inspire R17 demo: ICM, Scaler and Interactive on
+# PostgreSQL, using chart oci://ghcr.io/robertwtucker/charts/inspire 1.0.0
+# (upstream chart 4.0.0, appVersion 17.4).
+#
+#   helm upgrade --install inspire oci://ghcr.io/robertwtucker/charts/inspire \
+#     --version 1.0.0 --namespace "$NS" \
+#     --values docs/examples/inspire-values.yaml --wait --timeout 15m
+#
+# Everything this file references by name has to exist first:
+#   Secrets     spt-registry, spt-secrets, postgresql  (kubectl create, see guide)
+#   Service     inspire-db-postgresql-hl               (postgresql.yaml)
+#   PVC         inspire-scaler-shared-storage          (scaler-prereqs.yaml)
+#   ConfigMap   scaler-logger-config                   (scaler-prereqs.yaml)
+#
+# Full parameter reference: inspire/README.md and inspire/charts/*/README.md.
+
+global:
+  imagePullSecrets:
+    - spt-registry
+  applicationName: "inspire"
+
+  # One generated password for the ICM admin and the Scaler and Interactive
+  # system users. Fine for a demo; split them if more than one person administers.
+  icm:
+    adminPassOverrideSource:
+      useSecret: true
+      secretName: "spt-secrets"
+      secretKey: "admin-pass"
+  scaler:
+    enabled: true
+    passOverrideSource:
+      useSecret: true
+      secretName: "spt-secrets"
+      secretKey: "admin-pass"
+  interactive:
+    enabled: true
+    passOverrideSource:
+      useSecret: true
+      secretName: "spt-secrets"
+      secretKey: "admin-pass"
+  sen:
+    enabled: false
+  automation:
+    enabled: false
+
+  # Cloud licensing. Inspire License Manager isn't supported in containers.
+  license:
+    method: "CL"
+    serverSource:
+      useSecret: true
+      secretName: "spt-secrets"
+      secretKey: "license-server"
+
+  dataRecording:
+    prepareEnvironment: false
+
+# Image tags: use the latest hotfix or service pack of the release you want.
+# Check each tag still resolves before you rely on it (see the guide).
+icm:
+  image:
+    name: "registry.sptcloud.com/flex/icm"
+    tag: "17.0.718.0-HF"
+  db:
+    host: "inspire-db-postgresql-hl"
+    port: "5432"
+    name: "icm"
+    type: "PostgreSql"
+    userSource:
+      useSecret: true
+      secretName: "postgresql"
+      secretKey: "postgres-user"
+    passSource:
+      useSecret: true
+      secretName: "postgresql"
+      secretKey: "postgres-password"
+  # The last three keys are commented out in chart 4.0.0's own values.yaml but
+  # are still passed to ICM. Kept because this is the configuration that was run.
+  useInitialServerSettings: true
+  initialServerSettings:
+    packageImportExport:
+      overwriteExistingUsersOnImport: false
+      overwriteExistingGroupsAndSyncPointsOnImport: false
+      overwriteExistingApprovalStatesOnImport: false
+      overwriteServerPropertiesOnImport: false
+  # Chart defaults assume a production-sized node. These fit 4 CPU / 8 GiB.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits: {}
+
+scaler:
+  installationType: Cluster
+  # Caps the JVM heap at 75% of the container's memory limit.
+  addJvmArguments: "-XX:MaxRAMPercentage=75.0"
+  # Scaler needs about 3 minutes to start under Rosetta on Apple Silicon.
+  livenessProbe:
+    initialDelaySeconds: 240
+  image:
+    name: "registry.sptcloud.com/flex/scaler"
+    tag: "17.0.658.0-HF"
+    ips:
+      name: "registry.sptcloud.com/flex/ips"
+      tag: "17.0.718.0-HF"
+  db:
+    host: "inspire-db-postgresql-hl"
+    port: "5432"
+    name: "scaler"
+    type: "PostgreSql"
+    userSource:
+      useSecret: true
+      secretName: "postgresql"
+      secretKey: "postgres-user"
+    passSource:
+      useSecret: true
+      secretName: "postgresql"
+      secretKey: "postgres-password"
+  sharedStorage:
+    existingClaim: "inspire-scaler-shared-storage"
+  additionalStorage:
+    enabled: false
+  customLoggerConfigCM: scaler-logger-config
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      cpu: "1500m"
+      memory: 3Gi
+  ips:
+    resources:
+      requests:
+        cpu: 150m
+        memory: 256Mi
+      limits:
+        cpu: "500m"
+
+interactive:
+  addJvmArguments: "-XX:MaxRAMPercentage=75.0"
+  livenessProbe:
+    initialDelaySeconds: 120
+  # Development mode. The chart defaults to true.
+  productionEnvironment: false
+  image:
+    name: "registry.sptcloud.com/flex/interactive"
+    tag: "17.0.646.0-HF"
+    ips:
+      name: "registry.sptcloud.com/flex/ips"
+      tag: "17.0.718.0-HF"
+  db:
+    host: "inspire-db-postgresql-hl"
+    port: "5432"
+    name: "interactive"
+    type: "PostgreSql"
+    userSource:
+      useSecret: true
+      secretName: "postgresql"
+      secretKey: "postgres-user"
+    passSource:
+      useSecret: true
+      secretName: "postgresql"
+      secretKey: "postgres-password"
+  resources:
+    requests:
+      cpu: 250m
+      memory: 2Gi
+    limits:
+      cpu: "1500m"
+      memory: 3Gi
+  ips:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: "500m"
+  # Full-text search is off here. inspire-values-fulltext.yaml turns it on.
+  fulltext:
+    enabled: false

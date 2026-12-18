@@ -1,0 +1,104 @@
+# PostgreSQL 16 for an Inspire demo cluster.
+#
+# Single replica, data on a PersistentVolumeClaim from the cluster's default
+# StorageClass. Credentials come from the `postgresql` Secret, which you create
+# with kubectl before applying this file (see docs/deploying-inspire.md).
+#
+#   kubectl -n "$NS" apply -f docs/examples/postgresql.yaml
+#
+# The Service name `inspire-db-postgresql-hl` is what inspire-values.yaml points
+# ICM, Scaler and Interactive at. Rename one, rename both.
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgresql-init-scripts
+  labels:
+    app: postgresql
+data:
+  # Runs once, on first start against an empty data directory.
+  setup.sql: |
+    CREATE DATABASE icm;
+    CREATE DATABASE scaler;
+    CREATE DATABASE interactive;
+    CREATE DATABASE scenario;
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inspire-db-postgresql-hl
+  labels:
+    app: postgresql
+spec:
+  clusterIP: None
+  selector:
+    app: postgresql
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: inspire-db-postgresql
+  labels:
+    app: postgresql
+spec:
+  serviceName: inspire-db-postgresql-hl
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgresql
+  template:
+    metadata:
+      labels:
+        app: postgresql
+    spec:
+      containers:
+        - name: postgresql
+          # Pinned. Inspire R17 supports PostgreSQL 13-17.
+          image: postgres:16.16-bookworm
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgresql
+                  key: postgres-user
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgresql
+                  key: postgres-password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+          # During first-start init the server listens on its Unix socket only,
+          # so a TCP check can't pass until the init scripts have finished.
+          # That keeps ICM and Scaler from connecting to a half-built database.
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres", "-h", "127.0.0.1", "-p", "5432"]
+            periodSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: init-scripts
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: init-scripts
+          configMap:
+            name: postgresql-init-scripts
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi

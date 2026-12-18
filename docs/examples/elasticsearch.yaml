@@ -1,0 +1,79 @@
+# Elasticsearch for Interactive's full-text search. Optional.
+#
+# Single node, security on (username and password from the `elasticsearch`
+# Secret), HTTP TLS off. Traffic stays inside the cluster: the Service is
+# ClusterIP and nothing exposes it. That's acceptable for a demo cluster and
+# wrong for anything else.
+#
+#   kubectl -n "$NS" apply -f docs/examples/elasticsearch.yaml
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inspire-es-elasticsearch
+  labels:
+    app: elasticsearch
+spec:
+  type: ClusterIP
+  selector:
+    app: elasticsearch
+  ports:
+    - name: http
+      port: 9200
+      targetPort: 9200
+    - name: transport
+      port: 9300
+      targetPort: 9300
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: inspire-es-elasticsearch
+  labels:
+    app: elasticsearch
+spec:
+  serviceName: inspire-es-elasticsearch
+  replicas: 1
+  selector:
+    matchLabels:
+      app: elasticsearch
+  template:
+    metadata:
+      labels:
+        app: elasticsearch
+    spec:
+      containers:
+        - name: elasticsearch
+          image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+          ports:
+            - name: http
+              containerPort: 9200
+            - name: transport
+              containerPort: 9300
+          env:
+            - name: discovery.type
+              value: single-node
+            - name: xpack.security.enabled
+              value: "true"
+            # Deliberate: in-cluster demo traffic only. Turn this on (and give
+            # Interactive an https:// host) before exposing Elasticsearch.
+            - name: xpack.security.http.ssl.enabled
+              value: "false"
+            - name: ELASTIC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: elasticsearch
+                  key: elastic-password
+            - name: ES_JAVA_OPTS
+              value: "-Xms512m -Xmx512m"
+          volumeMounts:
+            - name: data
+              mountPath: /usr/share/elasticsearch/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 2Gi

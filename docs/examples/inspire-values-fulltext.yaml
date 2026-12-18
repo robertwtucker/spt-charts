@@ -1,0 +1,21 @@
+# Layer this on top of inspire-values.yaml to turn on Interactive's full-text
+# search against elasticsearch.yaml. Order matters: later files win.
+#
+#   helm upgrade --install inspire oci://ghcr.io/robertwtucker/charts/inspire \
+#     --version 1.0.0 --namespace "$NS" \
+#     --values docs/examples/inspire-values.yaml \
+#     --values docs/examples/inspire-values-fulltext.yaml \
+#     --wait --timeout 15m
+
+interactive:
+  fulltext:
+    enabled: true
+    host: "http://inspire-es-elasticsearch:9200"
+    usernameSource:
+      useSecret: true
+      secretName: "elasticsearch"
+      secretKey: "elastic-username"
+    passwordSource:
+      useSecret: true
+      secretName: "elasticsearch"
+      secretKey: "elastic-password"

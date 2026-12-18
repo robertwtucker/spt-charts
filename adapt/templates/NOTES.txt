@@ -7,7 +7,7 @@ client validation will fail. Provide a license via one of:
 
   Demo path (chart-managed Secret — license file is binary, base64-encode it):
     helm upgrade {{ .Release.Name }} {{ .Chart.Name }} \
-      --set licenseServer.license=$(base64 -i ./LicSer.lic | tr -d '\n') \
+      --set licenseServer.license="$(base64 < ./LicSer.lic | tr -d '\n')" \
       --reuse-values
 
   Expert path (bring your own /opt/adapt/etc/):
@@ -39,7 +39,7 @@ mounted — UA will fail license validation when Scaler exec's it.
 The license file is binary; base64-encode before passing to Helm:
 
     helm upgrade {{ .Release.Name }} {{ .Chart.Name }} \
-      --set ua.license=$(base64 -i ./adeptua.lic | tr -d '\n') \
+      --set ua.license="$(base64 < ./adeptua.lic | tr -d '\n')" \
       --reuse-values
 
 {{- end }}

@@ -5,14 +5,20 @@
 # Kustomize post-renderer overlay shipped alongside the chart.
 #
 # Demo install:
+#   helm plugin install ./adapt/post-renderer   # once per machine
 #   helm install adapt ./adapt \
-#     --set-file licenseServer.license=./LicSer.lic \
-#     --post-renderer ./kustomize-post.sh
+#     --set licenseServer.license="$(base64 < ./LicSer.lic | tr -d '\n')" \
+#     --set ua.license="$(base64 < ./adeptua.lic | tr -d '\n')" \
+#     --post-renderer adapt-scaler-inject
 #
 # LS-only install (no Inspire, no Scaler-side injection):
 #   helm install adapt ./adapt \
 #     --set inspire.enabled=false \
-#     --set-file licenseServer.license=./LicSer.lic
+#     --set licenseServer.license="$(base64 < ./LicSer.lic | tr -d '\n')"
+#
+# License files are binary and the Secret templates write the value into
+# `data:` as-is, so pass them base64-encoded with --set. --set-file does not
+# work here: it hands Helm the raw bytes.
 
 # === Image registry ===
 # Default points at the SPT private registry. Override to redirect to a
@@ -57,7 +63,7 @@ licenseServer:
   # it at licenseFile (subPath mount). The Adapt license file is binary
   # (encrypted/signed Quadient payload), so this value must be base64-
   # encoded. Provide via:
-  #   --set licenseServer.license=$(base64 -i ./LicSer.lic | tr -d '\n')
+  #   --set licenseServer.license="$(base64 < ./LicSer.lic | tr -d '\n')"
   # Leave empty to use the expert path (volumes/volumeMounts below).
   license: ""
 
@@ -141,13 +147,13 @@ licenseServer:
 # === UA (User Agent) ===
 # UA deploys only as an initContainer inside the Inspire Scaler Pod, via
 # the Kustomize post-renderer overlay (i.e., only when inspire.enabled
-# is true AND --post-renderer ./kustomize-post.sh is used). When
+# is true AND --post-renderer adapt-scaler-inject is used). When
 # inspire.enabled is false, no UA workload runs and the values below
 # are inert.
 #
 # The UA image reference (registry/path/tag) is hard-coded in the
 # overlay per the v1.0.0 design — values do not flow into the overlay.
-# To change the UA image, edit kustomize/scaler-inject/initcontainer-patch.yaml.
+# To change the UA image, edit post-renderer/kustomize/scaler-inject/initcontainer-patch.yaml.
 ua:
   # Path to the UA license file inside the deploy-ua initContainer.
   # The chart-managed Secret (when .Values.ua.license is non-empty)
@@ -160,7 +166,7 @@ ua:
   # .Values.ua.licenseFile via subPath. The Adapt UA license file is
   # binary (encrypted/signed Quadient payload), so this value must be
   # base64-encoded. Provide via:
-  #   --set ua.license=$(base64 -i ./adeptua.lic | tr -d '\n')
+  #   --set ua.license="$(base64 < ./adeptua.lic | tr -d '\n')"
   # When empty: the overlay's volume reference becomes a no-op (Secret
   # marked optional: true), but UA will fail license validation at
   # runtime when Scaler tries to exec it. NOTES.txt surfaces a warning
@@ -169,7 +175,7 @@ ua:
   # Constraint: only one Adapt release per namespace can use this
   # demo path. The chart-managed Secret name is `adapt-ua-license`
   # (not release-prefixed) to match the hard-coded overlay reference.
-  # See kustomize/scaler-inject/initcontainer-patch.yaml.
+  # See post-renderer/kustomize/scaler-inject/initcontainer-patch.yaml.
   license: ""
 
 # === Service account ===

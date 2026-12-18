@@ -111,12 +111,14 @@ helm dependency build ./adapt
 # Install the post-renderer plugin once per machine.
 helm plugin install ./adapt/post-renderer
 
-# Real Adapt licenses are binary — pass them with --set-file, not --set.
+# Real Adapt licenses are binary. The Secret templates write the value into
+# `data:` unchanged, so pass each file base64-encoded with --set. --set-file
+# hands Helm the raw bytes and fails.
 helm upgrade --install adapt ./adapt \
   --namespace adapt \
   --create-namespace \
-  --set-file licenseServer.license=./LicSer.lic \
-  --set-file ua.license=./adeptua.lic \
+  --set licenseServer.license="$(base64 < ./LicSer.lic | tr -d '\n')" \
+  --set ua.license="$(base64 < ./adeptua.lic | tr -d '\n')" \
   --values <your-registry-pointing-values>.yaml \
   --post-renderer adapt-scaler-inject \
   --wait --timeout 10m

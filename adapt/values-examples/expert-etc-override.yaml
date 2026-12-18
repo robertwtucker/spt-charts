@@ -55,6 +55,6 @@ licenseServer:
 # the earlier file's keys at the same path. expert-etc-override.yaml
 # sets licenseServer.license="" and the volumes/volumeMounts, which
 # override the equivalents from integrated-with-inspire.yaml (or from
-# --set-file flags).
+# --set license flags).
 inspire:
   enabled: false

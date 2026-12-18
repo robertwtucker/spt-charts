@@ -115,7 +115,7 @@ Name of the chart-managed cdplicser.cfg ConfigMap.
 Name of the chart-managed UA license Secret.
 HARD-CODED (not release-prefixed) because the Kustomize overlay
 references this name as a constant. See
-kustomize/scaler-inject/initcontainer-patch.yaml. Constraint: only
+post-renderer/kustomize/scaler-inject/initcontainer-patch.yaml. Constraint: only
 one Adapt release per namespace can use the demo path when
 .Values.ua.license is set.
 */}}

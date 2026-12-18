@@ -10,8 +10,8 @@
 #   helm plugin install /path/to/spt-charts/adapt/post-renderer   # one-time
 #   helm install adapt /path/to/spt-charts/adapt \
 #     --values /path/to/values-examples/integrated-with-inspire.yaml \
-#     --set licenseServer.license=$(base64 -i ./LicSer.lic | tr -d '\n') \
-#     --set ua.license=$(base64 -i ./adeptua.lic | tr -d '\n') \
+#     --set licenseServer.license="$(base64 < ./LicSer.lic | tr -d '\n')" \
+#     --set ua.license="$(base64 < ./adeptua.lic | tr -d '\n')" \
 #     --post-renderer adapt-scaler-inject
 #
 # Prerequisites:

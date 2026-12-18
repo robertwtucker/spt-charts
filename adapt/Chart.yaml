@@ -8,7 +8,7 @@ type: application
 # Refarch SemVer line, decoupled from upstream Adapt component versions.
 # See: ~/.claude/projects/-Users-r-tucker-Projects-adapt-k8s/memory/ for
 # the SPT charts versioning philosophy.
-version: 1.0.0
+version: 1.0.1
 
 # The InspireAdapt installer package version this chart deploys.
 appVersion: "2.4.1.22-HF"

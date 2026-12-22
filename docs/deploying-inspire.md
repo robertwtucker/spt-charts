@@ -250,6 +250,8 @@ If you installed Elasticsearch in step 3, add a second values file. Later files 
 
 Expect about 5 minutes on Colima with Rosetta. Scaler is usually last.
 
+If `--wait` times out (for example, while images are still pulling), Helm marks the release `failed` even though the pods may recover on their own. Fix the cause, then run the same command again. It's safe to repeat and brings the release to `deployed`.
+
 Helm prints the release notes at the end. Keep them; they list the port-forward commands.
 
 ## Check that it works

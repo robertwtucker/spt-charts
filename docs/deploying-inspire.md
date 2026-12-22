@@ -222,7 +222,16 @@ The chart's own Scaler volume asks for `ReadWriteMany`, which `local-path` can't
 
 ### 5. Install the chart
 
-Open `docs/examples/inspire-values.yaml` and set the image tags to the hotfix you want. Then:
+Open `docs/examples/inspire-values.yaml` and set the image tags to the hotfix you want.
+
+Make sure every tag exists in the registry you pull from. A newly published hotfix may not have reached `registry.sptcloud.com` yet, and the pods sit in `ImagePullBackOff` until it does. If you use a Docker-based engine, you can pull the images from Quadient's registry, retag them with the names in the values file, and let the cluster use the local copies. The example pull policy is `IfNotPresent`, so no push is needed. The [Obtaining Container Images reference guide](https://www.quadient.com/documentation?productId=inspire-flex-general&prefix=deployment&component=obtaining-container-images&documentType=reference-guide&version=17.0&language=en) covers the pull.
+
+```bash
+docker pull quadientdistribution.azurecr.io/flex/icm:<tag>
+docker tag quadientdistribution.azurecr.io/flex/icm:<tag> registry.sptcloud.com/flex/icm:<tag>
+```
+
+Repeat for `scaler`, `interactive` and `ips`. Then install:
 
 ```bash
 helm upgrade --install inspire oci://ghcr.io/robertwtucker/charts/inspire \

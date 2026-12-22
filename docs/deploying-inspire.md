@@ -58,7 +58,7 @@ Any conformant Kubernetes 1.23 or later should work. These are the 3 this guide 
 | Target                                  | Use it for                                                | Status                            |
 | --------------------------------------- | --------------------------------------------------------- | --------------------------------- |
 | [Colima](#colima-on-a-mac)              | Day-to-day work on a Mac                                  | Tested                            |
-| [Rancher Desktop](#rancher-desktop)     | A packaged, GUI-driven cluster on macOS, Windows or Linux | Not yet tested end to end         |
+| [Rancher Desktop](#rancher-desktop)     | A packaged, GUI-driven cluster on macOS, Windows or Linux | Tested                            |
 | [K3s on a Linux VM](#k3s-on-a-linux-vm) | A shared demo server                                      | Tested (SPT's hosted demo server) |
 
 All 3 run K3s underneath and ship the `local-path` storage class, which is why the same manifests work on each.

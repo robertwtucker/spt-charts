@@ -43,8 +43,10 @@ licenseServer:
   image:
     # Joined with .Values.image.registry to form the full image reference.
     repository: adapt/license-server
-    # Defaults to the chart's appVersion when empty.
-    tag: ""
+    # The License Server version, not the chart's appVersion (that is the
+    # Adapt installer version). Matches the adapt-ls-version annotation in
+    # Chart.yaml.
+    tag: "1.21.0.458-HF"
     pullPolicy: IfNotPresent
 
   # Pod hostname. The demo license file is pinned to "sandbox" — the

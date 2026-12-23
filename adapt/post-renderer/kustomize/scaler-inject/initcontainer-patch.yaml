@@ -24,7 +24,7 @@ spec:
     spec:
       initContainers:
         - name: deploy-ua
-          image: registry.sptcloud.com/adapt/ua:2.4.1.22-HF-5846ace-dirty
+          image: registry.sptcloud.com/adapt/ua:2.4.1.22-HF
           imagePullPolicy: IfNotPresent
           args: ['share']
           volumeMounts:
